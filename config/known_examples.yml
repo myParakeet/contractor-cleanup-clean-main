@@ -1,0 +1,23 @@
+# Seed validation examples.
+#
+# Plain-English orientation:
+# - These examples are "smoke checks" for matching behavior.
+# - They do not prove the whole model is correct.
+# - Add examples when a reviewer identifies a durable expectation that should
+#   keep working across reruns.
+# - Use source IDs from your local raw CSV because they are stable source IDs.
+# - The public repository intentionally ships without real contractor examples.
+
+# Each group says "these source records should at least appear as candidate
+# pairs in `match_edges.csv`." If they are not found, a blocking rule may be too
+# narrow. Auto-merge counts are also reported, but a group can be valid even
+# when some pairs go to review instead of auto-merging.
+known_match_groups: []
+
+# Notes for cases that should make a maintainer cautious. These are reminders
+# only; they do not currently drive code. Turn a note into structured examples
+# or tests before relying on it as enforceable policy.
+known_review_or_noncollapse_notes:
+  - "Same brand or registered domain across multiple physical addresses should not auto-merge without locator evidence."
+  - "Same contractor name and ZIP with materially different street addresses should go to review unless stronger evidence exists."
+  - "Broad platform domains such as facebook.com should not drive automatic duplicate decisions."

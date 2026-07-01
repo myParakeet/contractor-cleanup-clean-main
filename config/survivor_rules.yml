@@ -1,0 +1,53 @@
+# Rules for choosing a canonical publication row from a duplicate cluster.
+#
+# Plain-English orientation:
+# - A duplicate cluster may contain several source rows for the same contractor.
+# - The pipeline must choose one row as the main publication row.
+# - These rules score which source row looks most complete and trustworthy.
+# - They do not decide whether rows are duplicates; that happens in
+#   `config/splink_current_dataset.yml` and `src/contractor_cleanup/decisions.py`.
+
+# Prefix used when generating canonical IDs such as `DOE_LOC_000001`.
+# Change only if the downstream publication system needs a different prefix.
+# Valid values start with a letter and use only letters, digits, and underscores.
+canonical_id_prefix: DOE_LOC
+
+# Country preference used as a tie-breaker when two rows are otherwise similar.
+# Earlier entries get more points. Edit this only if publication policy changes
+# which country spelling should win.
+preferred_country_order:
+  - USA
+  - US
+  - United States
+  - Canada
+
+# Field priorities decide which source row becomes the "survivor" row. `true`
+# means the feature adds points to that row's quality score.
+field_priority:
+  name:
+    # Prefer rows that actually have a contractor name.
+    prefer_non_blank: true
+    # Prefer "Acme Heating" over "ACME HEATING" when other evidence ties.
+    prefer_not_all_caps: true
+    # Prefer the longer name as a final tie-breaker because it is often more
+    # descriptive, for example "Acme Heating and Air" over "Acme."
+    prefer_longer: true
+  address:
+    # Prefer rows with populated street, city, state, ZIP, and full address
+    # pieces. This does not verify the address; it only rewards completeness.
+    prefer_complete_components: true
+    # Treat these values as broken placeholders, not useful address text.
+    reject_placeholder_values: ["#VALUE!", "VALUE!"]
+  phone:
+    # Prefer rows whose phone number could be parsed as a valid number.
+    prefer_valid_phone: true
+  website:
+    # Prefer HTTPS URLs over HTTP/plain URLs when choosing between rows.
+    prefer_https: true
+    # Prefer websites where normalization found a registered domain.
+    prefer_registered_domain: true
+
+# Certification merge rule. `any_yes` means if any source row says "Yes" for a
+# DOE certification flag, the canonical row says "Yes." That is the only
+# supported value right now; add code/tests before introducing another policy.
+certification_merge_rule: any_yes

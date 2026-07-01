@@ -1,0 +1,50 @@
+[build-system]
+# Build-system settings tell pip how to install this local package.
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# Package metadata used by pip and editable installs.
+name = "contractor-cleanup"
+version = "0.1.0"
+description = "Auditable cleanup and duplicate-resolution pipeline for DOE contractor point-of-interest records."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  # Runtime libraries used by the pipeline.
+  "duckdb==1.5.3",
+  "fastapi>=0.124,<1",
+  "pandas==3.0.3",
+  "phonenumbers>=9,<10",
+  "pyarrow==24.0.0",
+  "pyyaml>=6.0.1,<7",
+  "rapidfuzz==3.14.5",
+  "ruamel.yaml>=0.18.16,<0.19",
+  "splink==4.0.16",
+  "tldextract>=5,<6",
+  "uvicorn>=0.38,<1",
+]
+
+[project.optional-dependencies]
+# Developer/test extras installed by `pip install -e ".[dev]"`.
+dev = [
+  "httpx>=0.28,<1",
+  "pytest>=8,<10",
+]
+
+[project.scripts]
+# Creates the `contractor-cleanup` command after installation.
+contractor-cleanup = "contractor_cleanup.cli:main"
+
+[tool.setuptools.packages.find]
+# Source code lives under `src/`, not at the project root.
+where = ["src"]
+
+[tool.setuptools.package-data]
+# The Vite production build is served by `contractor-cleanup ui`.
+"contractor_cleanup.ui" = ["static/**/*"]
+
+[tool.pytest.ini_options]
+# Let pytest find tests and import the local package without extra flags.
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,44 @@
+# Python build/test artifacts. These are regenerated locally and should not be
+# reviewed or edited by hand.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local environments. Each maintainer can recreate these with setup scripts.
+.venv/
+venv/
+.env
+frontend/node_modules/
+frontend/.vite/
+frontend/dist/
+frontend/*.tsbuildinfo
+frontend/vite.config.d.ts
+frontend/vite.config.js
+
+# Local UI review artifacts. Keep the checked-in UI docs concise.
+docs/ui_build_prompt.md
+docs/ui_screenshots/
+AGENTS.md
+PROJECT_REVIEW.md
+REMEDIATION_VERIFICATION.md
+PRE_SHARE_REVIEW.md
+REVIEW_FINDINGS.md
+
+# Raw source inputs are immutable local inputs; generated runs are reproducible
+# outputs. Neither belongs in source control.
+data/raw/
+outputs/
+
+# Pipeline intermediates may be large and are recreated by pipeline runs.
+*.duckdb
+*.parquet
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.claude/
+.vscode/
+.idea/

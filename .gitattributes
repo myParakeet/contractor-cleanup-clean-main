@@ -1,0 +1,18 @@
+# Keep repository text files stable across platforms.
+* text=auto eol=lf
+
+# Binary/data artifacts should never be line-ending normalized.
+*.duckdb binary
+*.parquet binary
+*.png binary
+*.xlsx binary
+
+# Packaged frontend build; review the source under frontend/ instead.
+src/contractor_cleanup/ui/static/** linguist-generated=true
+
+# Internal review/agent artifacts should not be included in source-only shares.
+AGENTS.md export-ignore
+PROJECT_REVIEW.md export-ignore
+REMEDIATION_VERIFICATION.md export-ignore
+PRE_SHARE_REVIEW.md export-ignore
+REVIEW_FINDINGS.md export-ignore

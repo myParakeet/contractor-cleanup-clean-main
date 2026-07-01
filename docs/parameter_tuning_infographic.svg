@@ -1,0 +1,397 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1760" viewBox="0 0 1280 1760" role="img" aria-labelledby="title desc">
+  <title id="title">DOE Contractor Cleanup Parameter Tuning Infographic</title>
+  <desc id="desc">A visual guide showing how operators can tune fuzzy matching parameters and what results to inspect.</desc>
+  <style>
+    :root {
+      --ink: #172026;
+      --muted: #53616b;
+      --line: #c7d0d6;
+      --paper: #f7faf9;
+      --panel: #ffffff;
+      --teal: #007c89;
+      --teal-soft: #d9f1f2;
+      --gold: #b7791f;
+      --gold-soft: #fff0c2;
+      --rose: #b8325b;
+      --rose-soft: #fde2ea;
+      --green: #2f7d32;
+      --green-soft: #dff1dc;
+      --blue: #2f5fa7;
+      --blue-soft: #e1ebfb;
+      --violet: #6b4aa0;
+      --violet-soft: #eee6fb;
+      --gray-soft: #edf2f4;
+    }
+
+    text {
+      font-family: "Segoe UI", Arial, sans-serif;
+      fill: var(--ink);
+    }
+
+    .page {
+      fill: var(--paper);
+    }
+
+    .h1 {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      font-size: 21px;
+      fill: var(--muted);
+    }
+
+    .section-title {
+      font-size: 25px;
+      font-weight: 700;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .small-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .body {
+      font-size: 16px;
+      fill: var(--muted);
+    }
+
+    .body-dark {
+      font-size: 16px;
+      fill: var(--ink);
+    }
+
+    .tiny {
+      font-size: 13px;
+      fill: var(--muted);
+    }
+
+    .mono {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+      fill: #27343b;
+    }
+
+    .panel {
+      fill: var(--panel);
+      stroke: var(--line);
+      stroke-width: 1.5;
+      rx: 8;
+    }
+
+    .band {
+      fill: #eaf3f0;
+      stroke: var(--line);
+      stroke-width: 1.5;
+      rx: 8;
+    }
+
+    .pill {
+      stroke-width: 0;
+      rx: 8;
+    }
+
+    .rule {
+      stroke: var(--line);
+      stroke-width: 2;
+    }
+
+    .flow {
+      fill: none;
+      stroke: #6d7c84;
+      stroke-width: 2.2;
+      marker-end: url(#arrow);
+    }
+
+    .flow-soft {
+      fill: none;
+      stroke: #9aa7ad;
+      stroke-width: 1.8;
+      marker-end: url(#arrow-soft);
+    }
+
+    .check {
+      fill: none;
+      stroke: var(--green);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .warn {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .merge-icon {
+      fill: none;
+      stroke: var(--teal);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .review-icon {
+      fill: none;
+      stroke: var(--rose);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M2,2 L10,6 L2,10 Z" fill="#6d7c84"/>
+    </marker>
+    <marker id="arrow-soft" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M2,2 L10,6 L2,10 Z" fill="#9aa7ad"/>
+    </marker>
+  </defs>
+
+  <rect class="page" x="0" y="0" width="1280" height="1760"/>
+
+  <g transform="translate(64,56)">
+    <text class="h1" x="0" y="0" dominant-baseline="hanging">Tune the matching pipeline with intent</text>
+    <text class="subtitle" x="0" y="60">Change one parameter family, run a named smoke test, compare evidence, then decide whether to keep the change.</text>
+
+    <g transform="translate(0,112)">
+      <rect class="band" x="0" y="0" width="1152" height="142"/>
+      <text class="section-title" x="32" y="30">Operator loop</text>
+      <g transform="translate(32,74)">
+        <rect class="pill" x="0" y="-24" width="180" height="50" fill="var(--blue-soft)"/>
+        <text class="small-title" x="20" y="0">1. Baseline</text>
+        <text class="tiny" x="20" y="22">named smoke run</text>
+
+        <path class="flow" d="M195,1 L258,1"/>
+
+        <rect class="pill" x="274" y="-24" width="208" height="50" fill="var(--gold-soft)"/>
+        <text class="small-title" x="294" y="0">2. Edit YAML</text>
+        <text class="tiny" x="294" y="22">one family at a time</text>
+
+        <path class="flow" d="M497,1 L560,1"/>
+
+        <rect class="pill" x="576" y="-24" width="196" height="50" fill="var(--green-soft)"/>
+        <text class="small-title" x="596" y="0">3. Re-run</text>
+        <text class="tiny" x="596" y="22">new timestamp</text>
+
+        <path class="flow" d="M787,1 L850,1"/>
+
+        <rect class="pill" x="866" y="-24" width="222" height="50" fill="var(--rose-soft)"/>
+        <text class="small-title" x="886" y="0">4. Compare outputs</text>
+        <text class="tiny" x="886" y="22">counts plus row samples</text>
+      </g>
+    </g>
+
+    <g transform="translate(0,294)">
+      <text class="section-title" x="0" y="0">Where users change parameters</text>
+
+      <g transform="translate(0,34)">
+        <rect class="panel" x="0" y="0" width="742" height="286"/>
+        <rect class="pill" x="26" y="24" width="174" height="34" fill="var(--blue-soft)"/>
+        <text class="small-title" x="44" y="47">Matching config</text>
+        <text class="mono" x="26" y="90">config/splink_current_dataset.yml</text>
+
+        <g transform="translate(26,124)">
+          <rect class="pill" x="0" y="-2" width="690" height="36" fill="#f8fbfb" stroke="var(--line)" stroke-width="1"/>
+          <rect class="pill" x="12" y="0" width="142" height="32" fill="var(--teal-soft)"/>
+          <text class="small-title" x="16" y="23">Find pairs</text>
+          <text class="mono" x="184" y="22">blocking_rules</text>
+          <text class="body" x="370" y="22">candidate breadth and recall</text>
+        </g>
+
+        <g transform="translate(26,164)">
+          <rect class="pill" x="0" y="-2" width="690" height="36" fill="#f8fbfb" stroke="var(--line)" stroke-width="1"/>
+          <rect class="pill" x="12" y="0" width="142" height="32" fill="var(--blue-soft)"/>
+          <text class="small-title" x="16" y="23">Score pairs</text>
+          <text class="mono" x="184" y="22">comparisons.*</text>
+          <text class="body" x="370" y="22">name, address, city evidence</text>
+        </g>
+
+        <g transform="translate(26,204)">
+          <rect class="pill" x="0" y="-2" width="690" height="36" fill="#f8fbfb" stroke="var(--line)" stroke-width="1"/>
+          <rect class="pill" x="12" y="0" width="142" height="32" fill="var(--gold-soft)"/>
+          <text class="small-title" x="16" y="23">Train model</text>
+          <text class="mono" x="184" y="22">training.*</text>
+          <text class="body" x="370" y="22">sampling, seeds, EM rules</text>
+        </g>
+
+        <g transform="translate(26,244)">
+          <rect class="pill" x="0" y="-2" width="690" height="36" fill="#f8fbfb" stroke="var(--line)" stroke-width="1"/>
+          <rect class="pill" x="12" y="0" width="142" height="32" fill="var(--rose-soft)"/>
+          <text class="small-title" x="16" y="23">Decide</text>
+          <text class="mono" x="184" y="22">decision_policy.*</text>
+          <text class="body" x="370" y="22">auto, review, nonmatch gates</text>
+        </g>
+      </g>
+
+      <g transform="translate(784,34)">
+        <rect class="panel" x="0" y="0" width="368" height="286"/>
+        <rect class="pill" x="26" y="24" width="242" height="34" fill="var(--violet-soft)"/>
+        <text class="small-title" x="44" y="47">Canonical output config</text>
+        <text class="mono" x="26" y="90">config/survivor_rules.yml</text>
+
+        <g transform="translate(26,114)">
+          <rect class="pill" x="0" y="-2" width="316" height="36" fill="#f8fbfb" stroke="var(--line)" stroke-width="1"/>
+          <text class="small-title" x="14" y="23">IDs</text>
+          <text class="mono" x="104" y="22">canonical_id_prefix</text>
+        </g>
+
+        <g transform="translate(26,154)">
+          <rect class="pill" x="0" y="-2" width="316" height="36" fill="#f8fbfb" stroke="var(--line)" stroke-width="1"/>
+          <text class="small-title" x="14" y="23">Fields</text>
+          <text class="mono" x="104" y="22">field_priority.*</text>
+        </g>
+
+        <g transform="translate(26,194)">
+          <rect class="pill" x="0" y="-2" width="316" height="36" fill="#f8fbfb" stroke="var(--line)" stroke-width="1"/>
+          <text class="small-title" x="14" y="23">Cert flags</text>
+          <text class="mono" x="104" y="22">certification_merge_rule</text>
+        </g>
+
+        <line class="rule" x1="26" y1="240" x2="342" y2="240"/>
+        <text class="body" x="26" y="266">Changes which source value wins</text>
+      </g>
+    </g>
+
+    <g transform="translate(0,668)">
+      <text class="section-title" x="0" y="0">Decision threshold effects</text>
+
+      <g transform="translate(0,36)">
+        <rect class="panel" x="0" y="0" width="560" height="246"/>
+        <g transform="translate(28,28)">
+          <path class="merge-icon" d="M3,32 C38,32 38,8 73,8"/>
+          <path class="merge-icon" d="M3,32 C38,32 38,56 73,56"/>
+          <path class="merge-icon" d="M61,0 L78,8 L61,16"/>
+          <path class="merge-icon" d="M61,48 L78,56 L61,64"/>
+        </g>
+        <text class="card-title" x="128" y="44">Auto-merge strictness</text>
+        <text class="mono" x="128" y="76">auto_match_probability</text>
+        <text class="mono" x="128" y="100">deterministic_name_high</text>
+        <text class="mono" x="128" y="124">deterministic_name_medium</text>
+        <text class="mono" x="128" y="148">deterministic_address_high</text>
+        <line class="rule" x1="28" y1="172" x2="532" y2="172"/>
+        <text class="small-title" x="28" y="204">Raise:</text>
+        <text class="body" x="92" y="204">fewer automatic clusters, safer publication draft.</text>
+        <text class="small-title" x="28" y="230">Lower:</text>
+        <text class="body" x="92" y="230">more auto-merges, higher false-collapse risk.</text>
+      </g>
+
+      <g transform="translate(592,36)">
+        <rect class="panel" x="0" y="0" width="560" height="246"/>
+        <g transform="translate(28,28)">
+          <circle cx="38" cy="28" r="24" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="3"/>
+          <path class="review-icon" d="M38,14 L38,35"/>
+          <circle cx="38" cy="46" r="2.8" fill="var(--rose)"/>
+        </g>
+        <text class="card-title" x="128" y="44">Review queue size</text>
+        <text class="mono" x="128" y="76">review_match_probability</text>
+        <text class="mono" x="128" y="100">locator_review_name_min</text>
+        <text class="mono" x="128" y="124">max_review_edges</text>
+        <line class="rule" x1="28" y1="172" x2="532" y2="172"/>
+        <text class="small-title" x="28" y="204">Raise:</text>
+        <text class="body" x="92" y="204">shorter queue, but borderline pairs may vanish.</text>
+        <text class="small-title" x="28" y="230">Lower:</text>
+        <text class="body" x="92" y="230">larger queue, better recall, more review time.</text>
+      </g>
+    </g>
+
+    <g transform="translate(0,988)">
+      <text class="section-title" x="0" y="0">Candidate and scoring effects</text>
+
+      <g transform="translate(0,36)">
+        <rect class="panel" x="0" y="0" width="360" height="276"/>
+        <text class="card-title" x="26" y="42">Blocking breadth</text>
+        <text class="mono" x="26" y="74">blocking_rules</text>
+        <text class="body" x="26" y="112">Add a guarded rule when known</text>
+        <text class="body" x="26" y="136">duplicates are never compared.</text>
+        <text class="body" x="26" y="172">Tighten or remove a rule when it</text>
+        <text class="body" x="26" y="196">creates many weak pairs.</text>
+        <line class="rule" x1="26" y1="222" x2="334" y2="222"/>
+        <text class="tiny" x="26" y="250">Watch: candidate_counts_by_blocking_rule.csv</text>
+      </g>
+
+      <g transform="translate(396,36)">
+        <rect class="panel" x="0" y="0" width="360" height="276"/>
+        <text class="card-title" x="26" y="42">Evidence levels</text>
+        <text class="mono" x="26" y="74">name/address/city thresholds</text>
+        <text class="body" x="26" y="112">Higher values reward only near</text>
+        <text class="body" x="26" y="136">identical text. Lower values can</text>
+        <text class="body" x="26" y="160">help abbreviations and typos.</text>
+        <text class="body" x="26" y="196">These affect Splink evidence, not</text>
+        <text class="body" x="26" y="220">direct auto-merge gates.</text>
+        <text class="tiny" x="26" y="250">Watch: gamma_* and bf_* in match_edges.csv</text>
+      </g>
+
+      <g transform="translate(792,36)">
+        <rect class="panel" x="0" y="0" width="360" height="276"/>
+        <text class="card-title" x="26" y="42">Model training</text>
+        <text class="mono" x="26" y="74">training.max_random_pairs</text>
+        <text class="mono" x="26" y="98">training.random_seed</text>
+        <text class="body" x="26" y="136">More random pairs can stabilize</text>
+        <text class="body" x="26" y="160">large production runs. Keep the</text>
+        <text class="body" x="26" y="184">seed fixed for repeatable tests.</text>
+        <line class="rule" x1="26" y1="222" x2="334" y2="222"/>
+        <text class="tiny" x="26" y="250">Watch: validation_report.md warnings</text>
+      </g>
+    </g>
+
+    <g transform="translate(0,1340)">
+      <text class="section-title" x="0" y="0">What changes in the outputs</text>
+
+      <g transform="translate(0,36)">
+        <rect class="panel" x="0" y="0" width="1152" height="190"/>
+
+        <g transform="translate(30,34)">
+          <rect class="pill" x="0" y="0" width="218" height="38" fill="var(--green-soft)"/>
+          <text class="small-title" x="16" y="25">clean_contractors.csv</text>
+          <text class="body" x="0" y="70">Auto threshold changes alter</text>
+          <text class="body" x="0" y="94">cluster count, source_record_count,</text>
+          <text class="body" x="0" y="118">and has_review_candidate.</text>
+        </g>
+
+        <g transform="translate(300,34)">
+          <rect class="pill" x="0" y="0" width="184" height="38" fill="var(--rose-soft)"/>
+          <text class="small-title" x="16" y="25">review_queue.csv</text>
+          <text class="body" x="0" y="70">Review thresholds change row</text>
+          <text class="body" x="0" y="94">count, decision_reason mix, and</text>
+          <text class="body" x="0" y="118">the weakest evidence shown.</text>
+        </g>
+
+        <g transform="translate(566,34)">
+          <rect class="pill" x="0" y="0" width="168" height="38" fill="var(--blue-soft)"/>
+          <text class="small-title" x="16" y="25">match_edges.csv</text>
+          <text class="body" x="0" y="70">Blocking and scoring changes</text>
+          <text class="body" x="0" y="94">show up as pair count, match_key,</text>
+          <text class="body" x="0" y="118">scores, and decisions.</text>
+        </g>
+
+        <g transform="translate(832,34)">
+          <rect class="pill" x="0" y="0" width="224" height="38" fill="var(--gold-soft)"/>
+          <text class="small-title" x="16" y="25">validation_report.md</text>
+          <text class="body" x="0" y="70">Use the report as the audit note:</text>
+          <text class="body" x="0" y="94">command, warnings, counts, and</text>
+          <text class="body" x="0" y="118">known-example checks.</text>
+        </g>
+      </g>
+    </g>
+
+    <g transform="translate(0,1592)">
+      <rect class="band" x="0" y="0" width="1152" height="96"/>
+      <path class="check" d="M32,42 L45,55 L70,26"/>
+      <text class="body-dark" x="92" y="34">Keep changes reproducible: edit one config section, then run a named smoke test.</text>
+      <rect class="panel" x="92" y="50" width="650" height="28"/>
+      <text class="mono" x="108" y="69">contractor-cleanup dedupe-current --limit-rows 500 --timestamp tune_smoke_vN</text>
+    </g>
+  </g>
+</svg>

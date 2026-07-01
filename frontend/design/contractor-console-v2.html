@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Standalone ATLAS V2 contractor cleanup workbench prototype for reviewing and staging bulk merge decisions." />
+<title>ATLAS V2 - Contractor Merge Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("atlas-v2-theme");
+    if (saved === "dark" || saved === "light") {
+      document.documentElement.dataset.theme = saved;
+    } else if (saved === "system" && window.matchMedia) {
+      document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  } catch (error) {}
+})();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --paper: 38 31% 95%;
+  --paper-2: 37 22% 90%;
+  --surface: 42 50% 98%;
+  --surface-2: 40 31% 94%;
+  --ink: 27 16% 12%;
+  --ink-2: 30 9% 30%;
+  --ink-3: 31 8% 46%;
+  --line: 34 18% 78%;
+  --line-2: 34 14% 64%;
+  --signal: 10 82% 47%;
+  --merge: 162 47% 30%;
+  --merge-2: 174 52% 25%;
+  --defer: 39 80% 37%;
+  --danger: 3 74% 45%;
+  --blue: 206 54% 33%;
+  --violet: 271 32% 35%;
+  --shadow: 28 30% 30%;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: 28 13% 8%;
+  --paper-2: 28 14% 6%;
+  --surface: 30 11% 11.5%;
+  --surface-2: 30 10% 15%;
+  --ink: 40 32% 92%;
+  --ink-2: 38 13% 72%;
+  --ink-3: 34 10% 56%;
+  --line: 32 12% 24%;
+  --line-2: 32 12% 36%;
+  --signal: 14 90% 61%;
+  --merge: 158 52% 54%;
+  --merge-2: 176 48% 48%;
+  --defer: 40 92% 60%;
+  --danger: 6 82% 62%;
+  --blue: 204 62% 62%;
+  --violet: 272 44% 68%;
+  --shadow: 0 0% 0%;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    linear-gradient(90deg, hsl(var(--paper-2)) 0 280px, transparent 280px),
+    hsl(var(--paper));
+  color: hsl(var(--ink));
+  font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(hsl(var(--ink) / 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--ink) / 0.022) 1px, transparent 1px),
+    radial-gradient(hsl(var(--ink) / 0.04) 0.5px, transparent 0.6px);
+  background-size: 32px 32px, 32px 32px, 3px 3px;
+  mask-image: radial-gradient(120% 90% at 70% 0%, #000 58%, transparent 100%);
+}
+
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled, button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.48; }
+:focus-visible { outline: 2px solid hsl(var(--signal)); outline-offset: 2px; border-radius: 3px; }
+.display { font-family: "Fraunces", Georgia, serif; font-optical-sizing: auto; font-weight: 600; letter-spacing: 0; line-height: 1.04; }
+.mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: hsl(var(--ink-3)); }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-target { scroll-margin-top: 18px; }
+.icon { width: 17px; height: 17px; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.icon-fill { fill: currentColor; stroke: none; }
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 22px 18px;
+  border-right: 1px solid hsl(var(--line));
+  background: linear-gradient(180deg, hsl(var(--surface)) 0%, hsl(var(--surface-2)) 100%);
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.glyph {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid hsl(var(--ink));
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.glyph::before, .glyph::after { content: ""; position: absolute; background: hsl(var(--ink)); }
+.glyph::before { width: 40px; height: 1px; }
+.glyph::after { width: 1px; height: 40px; }
+.glyph span { position: relative; z-index: 1; width: 11px; height: 11px; border-radius: 50%; background: hsl(var(--signal)); }
+.brand b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 20px; letter-spacing: 0; }
+.brand small { display: block; margin-top: 1px; color: hsl(var(--ink-3)); font-size: 11px; }
+
+.menu { display: grid; gap: 4px; }
+.menu-label { padding: 10px 10px 4px; font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase; color: hsl(var(--ink-3)); }
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: hsl(var(--ink-2));
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.menu a:hover { background: hsl(var(--ink) / 0.045); color: hsl(var(--ink)); }
+.menu a.active { background: hsl(var(--ink)); color: hsl(var(--surface)); border-color: hsl(var(--ink)); }
+.menu .count {
+  margin-left: auto;
+  min-width: 28px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 7px;
+  background: hsl(var(--signal));
+  color: #fff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+.rail-card {
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  padding: 12px;
+  background: hsl(var(--paper) / 0.62);
+}
+.rail-card .file { margin-top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: 13px; }
+.rail-card .meta { margin-top: 4px; color: hsl(var(--ink-3)); font-size: 12px; }
+.rail-card .ok { margin-top: 10px; color: hsl(var(--merge)); display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+.rail .spacer { flex: 1; }
+.theme-row { display: flex; gap: 7px; }
+.theme-row button {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid hsl(var(--line-2));
+  background: transparent;
+  color: hsl(var(--ink-2));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.theme-row button.icon-btn { width: 36px; }
+.theme-row button.text-btn { flex: 1; font-weight: 600; font-size: 13px; }
+.theme-row button[aria-pressed="true"] { background: hsl(var(--ink)); color: hsl(var(--surface)); border-color: hsl(var(--ink)); }
+
+main { min-width: 0; padding: 28px 34px 54px; }
+.mast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: end;
+  padding-bottom: 18px;
+  border-bottom: 1px solid hsl(var(--line));
+}
+.mast h1 { margin: 6px 0 0; font-size: clamp(33px, 4vw, 54px); }
+.mast p { max-width: 70ch; margin: 9px 0 0; color: hsl(var(--ink-2)); }
+.mast-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.btn {
+  min-height: 38px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 13px;
+  transition: transform 0.08s ease, border-color 0.16s ease, background 0.16s ease, filter 0.16s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: hsl(var(--ink)); color: hsl(var(--surface)); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-signal { background: hsl(var(--signal)); color: #fff; }
+.btn-outline { background: hsl(var(--surface)); border-color: hsl(var(--line-2)); }
+.btn-outline:hover { border-color: hsl(var(--ink)); }
+.btn-merge { background: hsl(var(--merge)); color: #fff; }
+.btn-danger { background: hsl(var(--surface)); border-color: hsl(var(--danger) / 0.55); color: hsl(var(--danger)); }
+.btn:disabled:hover { filter: none; border-color: transparent; }
+.pulse-target { animation: target-pulse 0.9s ease-out; }
+@keyframes target-pulse {
+  0% { box-shadow: 0 0 0 0 hsl(var(--signal) / 0.42); }
+  100% { box-shadow: 0 0 0 14px hsl(var(--signal) / 0); }
+}
+
+.status-strip {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  overflow: hidden;
+  background: hsl(var(--line));
+}
+.stage {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: hsl(var(--surface));
+}
+.stage .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: hsl(var(--ink-3)); font-size: 12px; font-weight: 700; }
+.stage .value { font-size: 22px; font-weight: 700; }
+.stage.active { box-shadow: inset 0 -3px 0 hsl(var(--signal)); }
+.stage.done .value { color: hsl(var(--merge)); }
+.stage.active .value { color: hsl(var(--signal)); }
+
+.kpis {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.kpi {
+  position: relative;
+  min-width: 0;
+  min-height: 124px;
+  padding: 16px 16px 15px;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  background: hsl(var(--surface));
+}
+.kpi::after {
+  content: "";
+  position: absolute;
+  right: 13px;
+  top: 13px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid hsl(var(--line-2));
+  border-top: 1.5px solid hsl(var(--line-2));
+}
+.kpi .label { color: hsl(var(--ink-3)); font-family: "IBM Plex Mono", monospace; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.11em; }
+.kpi .value { margin-top: 12px; font-family: "Fraunces", Georgia, serif; font-size: 36px; font-weight: 600; line-height: 1; }
+.kpi .sub { margin-top: 9px; color: hsl(var(--ink-3)); font-size: 12.5px; }
+.kpi.signal .value { color: hsl(var(--signal)); }
+.kpi.merge .value { color: hsl(var(--merge)); }
+.kpi.blue .value { color: hsl(var(--blue)); }
+.kpi.violet .value { color: hsl(var(--violet)); }
+
+.workspace {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 0.82fr);
+  gap: 18px;
+  align-items: start;
+}
+.panel {
+  min-width: 0;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  background: hsl(var(--surface));
+  overflow: hidden;
+}
+.panel.pad { padding: 16px; }
+.panel-head {
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: start;
+  padding: 16px 16px 13px;
+  border-bottom: 1px solid hsl(var(--line));
+}
+.panel-head h2 { margin: 0; font-family: "Fraunces", Georgia, serif; font-size: 22px; font-weight: 600; letter-spacing: 0; }
+.panel-head p { margin: 3px 0 0; color: hsl(var(--ink-3)); font-size: 13px; }
+.mini-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  border: 1px solid hsl(var(--line));
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: hsl(var(--paper) / 0.62);
+  color: hsl(var(--ink-2));
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cluster-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 16px;
+  padding: 16px;
+}
+.ring-wrap { display: grid; place-items: center; min-height: 236px; border: 1px solid hsl(var(--line)); border-radius: 8px; background: hsl(var(--paper) / 0.45); }
+.ring { width: min(100%, 230px); aspect-ratio: 1; position: relative; display: grid; place-items: center; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .center b { display: block; font-family: "Fraunces", Georgia, serif; font-size: 36px; line-height: 1; }
+.ring .center span { display: block; margin-top: 7px; color: hsl(var(--ink-3)); font-size: 12px; }
+.bars { display: grid; gap: 11px; align-content: center; }
+.bar-row { display: grid; gap: 7px; }
+.bar-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; }
+.bar-name { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+.bar-track { height: 10px; overflow: hidden; border-radius: 999px; background: hsl(var(--paper-2)); border: 1px solid hsl(var(--line)); }
+.bar-fill { height: 100%; border-radius: inherit; }
+.fill-unique { background: hsl(var(--blue)); }
+.fill-review { background: hsl(var(--signal)); }
+.fill-merged { background: hsl(var(--merge)); }
+.fill-edge { background: hsl(var(--violet)); }
+
+.criteria-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+}
+.filter-tray {
+  display: none;
+  grid-template-columns: minmax(0, 1fr) 170px 170px;
+  gap: 10px;
+  padding: 16px 16px 0;
+}
+.filter-tray.open { display: grid; }
+.filter-tray input,
+.filter-tray select {
+  width: 100%;
+  height: 38px;
+  border: 1px solid hsl(var(--line-2));
+  border-radius: 8px;
+  background: hsl(var(--surface));
+  color: inherit;
+  padding: 0 10px;
+}
+.criterion {
+  min-width: 0;
+  min-height: 116px;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  background: hsl(var(--surface));
+  padding: 13px;
+  text-align: left;
+  color: inherit;
+  display: grid;
+  gap: 8px;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.08s ease;
+}
+.criterion:hover { border-color: hsl(var(--ink)); background: hsl(var(--paper) / 0.65); }
+.criterion[aria-pressed="true"] { border-color: hsl(var(--signal)); box-shadow: inset 0 0 0 1px hsl(var(--signal) / 0.45); }
+.criterion .top { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+.criterion .n { font-family: "Fraunces", Georgia, serif; font-size: 31px; font-weight: 600; line-height: 1; }
+.criterion .name { display: block; font-weight: 800; }
+.criterion .desc { display: block; margin-top: 2px; color: hsl(var(--ink-3)); font-size: 12.5px; }
+.criterion .risk { justify-self: start; min-height: 22px; padding: 2px 8px; border: 1px solid hsl(var(--line)); border-radius: 999px; font-size: 11px; font-weight: 800; }
+.criterion.merge .risk { color: hsl(var(--merge)); border-color: hsl(var(--merge) / 0.35); }
+.criterion.warn .risk { color: hsl(var(--defer)); border-color: hsl(var(--defer) / 0.35); }
+.criterion.danger .risk { color: hsl(var(--danger)); border-color: hsl(var(--danger) / 0.35); }
+
+.bulk {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-top: 1px solid hsl(var(--line));
+}
+.bulk-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  padding: 13px;
+  background: hsl(var(--paper) / 0.55);
+}
+.bulk-summary b { font-family: "Fraunces", Georgia, serif; font-size: 34px; line-height: 1; }
+.bulk-summary span { color: hsl(var(--ink-3)); font-size: 13px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { min-width: 0; display: grid; gap: 6px; }
+.field label { color: hsl(var(--ink-3)); font-size: 12px; font-weight: 700; }
+.field input, .field select {
+  width: 100%;
+  height: 39px;
+  border: 1px solid hsl(var(--line-2));
+  border-radius: 8px;
+  background: hsl(var(--surface));
+  color: inherit;
+  padding: 0 10px;
+}
+.field input[aria-invalid="true"], .field select[aria-invalid="true"] {
+  border-color: hsl(var(--danger));
+  box-shadow: 0 0 0 3px hsl(var(--danger) / 0.1);
+}
+.field .hint {
+  color: hsl(var(--ink-3));
+  font-size: 12px;
+}
+.checks { display: grid; gap: 8px; }
+.check {
+  display: flex;
+  gap: 9px;
+  align-items: start;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 13px;
+  color: hsl(var(--ink-2));
+}
+.check input { margin-top: 2px; }
+.check b { color: hsl(var(--ink)); }
+.bulk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gate-message {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: hsl(var(--paper) / 0.56);
+  color: hsl(var(--ink-2));
+  font-size: 13px;
+  font-weight: 700;
+}
+.gate-message.ready { color: hsl(var(--merge)); border-color: hsl(var(--merge) / 0.35); background: hsl(var(--merge) / 0.08); }
+.gate-message.blocked { color: hsl(var(--defer)); border-color: hsl(var(--defer) / 0.34); background: hsl(var(--defer) / 0.08); }
+
+.table-wrap { overflow: auto; border-top: 1px solid hsl(var(--line)); }
+caption {
+  text-align: left;
+  padding: 0;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid hsl(var(--line));
+  background: hsl(var(--surface-2));
+  color: hsl(var(--ink-3));
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  white-space: nowrap;
+}
+td { padding: 11px 12px; border-bottom: 1px solid hsl(var(--line)); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+.pair { min-width: 230px; }
+.pair b { display: block; }
+.pair span { display: block; color: hsl(var(--ink-3)); font-size: 12px; }
+.evidence { display: flex; flex-wrap: wrap; gap: 5px; min-width: 190px; }
+.chip {
+  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--line));
+  padding: 2px 7px;
+  background: hsl(var(--paper) / 0.52);
+  font-size: 11px;
+  font-weight: 700;
+}
+.chip.good { color: hsl(var(--merge)); border-color: hsl(var(--merge) / 0.35); }
+.chip.warn { color: hsl(var(--defer)); border-color: hsl(var(--defer) / 0.35); }
+.chip.bad { color: hsl(var(--danger)); border-color: hsl(var(--danger) / 0.35); }
+.score {
+  display: inline-grid;
+  place-items: center;
+  min-width: 54px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--merge) / 0.4);
+  color: hsl(var(--merge));
+  font-weight: 800;
+}
+.score.warn { color: hsl(var(--defer)); border-color: hsl(var(--defer) / 0.4); }
+.score.bad { color: hsl(var(--danger)); border-color: hsl(var(--danger) / 0.4); }
+
+.side-stack { display: grid; gap: 16px; }
+.review-split {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: hsl(var(--line));
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  overflow: hidden;
+}
+.review-split div { background: hsl(var(--surface)); padding: 12px; }
+.review-split b { display: block; font-family: "Fraunces", Georgia, serif; font-size: 26px; line-height: 1; }
+.review-split span { display: block; margin-top: 6px; color: hsl(var(--ink-3)); font-size: 12px; }
+.manual-list { display: grid; gap: 9px; padding: 14px 16px 16px; }
+.manual-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  padding: 11px;
+  background: hsl(var(--paper) / 0.48);
+}
+.manual-item .mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  color: hsl(var(--defer));
+}
+.manual-item.danger .mark { color: hsl(var(--danger)); }
+.manual-item b { display: block; }
+.manual-item span { display: block; margin-top: 2px; color: hsl(var(--ink-3)); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cluster-list { display: grid; gap: 0; }
+.cluster-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid hsl(var(--line));
+}
+.cluster-row:first-child { border-top: 0; }
+.cluster-row .id { font-weight: 800; }
+.cluster-row .sub { margin-top: 2px; color: hsl(var(--ink-3)); font-size: 12px; }
+.cluster-row .metric { min-width: 76px; text-align: right; }
+.cluster-row .metric b { display: block; font-family: "Fraunces", Georgia, serif; font-size: 23px; line-height: 1; }
+.cluster-row .metric span { color: hsl(var(--ink-3)); font-size: 11px; }
+.artifact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+}
+.artifact-card {
+  min-width: 0;
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  background: hsl(var(--paper) / 0.52);
+  padding: 12px;
+}
+.artifact-card b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artifact-card span { display: block; margin-top: 4px; color: hsl(var(--ink-3)); font-size: 12px; }
+.artifact-card .btn { margin-top: 11px; width: 100%; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 30;
+  width: min(520px, calc(100vw - 28px));
+  transform: translateX(-50%) translateY(140%);
+  border: 1px solid hsl(var(--line));
+  border-radius: 8px;
+  background: hsl(var(--surface));
+  box-shadow: 0 20px 60px hsl(var(--shadow) / 0.18);
+  padding: 12px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.22s ease, opacity 0.18s ease;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+
+@media (max-width: 1240px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workspace { grid-template-columns: 1fr; }
+  .side-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+@media (max-width: 860px) {
+  body { background: hsl(var(--paper)); }
+  .app { grid-template-columns: 1fr; }
+  .rail {
+    position: relative;
+    height: auto;
+    padding: 14px;
+    border-right: 0;
+    border-bottom: 1px solid hsl(var(--line));
+  }
+  .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu-label, .rail-card, .rail .spacer { display: none; }
+  main { padding: 20px 14px 44px; }
+  .mast { grid-template-columns: 1fr; }
+  .mast-actions { justify-content: start; }
+  .status-strip, .kpis, .cluster-grid, .criteria-grid, .form-grid, .side-stack { grid-template-columns: 1fr; }
+  .filter-tray, .artifact-grid { grid-template-columns: 1fr; }
+  .status-strip { gap: 0; }
+  .stage { min-height: 82px; }
+  .review-split { grid-template-columns: 1fr; }
+  .bulk-summary { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  .brand b { font-size: 18px; }
+  .menu { grid-template-columns: 1fr; }
+  .kpi { min-height: 104px; }
+  .kpi .value { font-size: 31px; }
+  .panel-head { display: grid; }
+  .manual-item { grid-template-columns: auto minmax(0, 1fr); }
+  .manual-item .mini-tag { grid-column: 1 / -1; justify-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  body { background: #fff; }
+  body::before, .rail, .mast-actions, .bulk-actions, .theme-row, .toast { display: none !important; }
+  .app { display: block; }
+  main { padding: 0; }
+  .panel, .kpi, .stage { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<svg class="sr-only" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8" /><path d="M5 10v10h14V10" /><path d="M9 20v-6h6v6" /></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><path d="M6 3v6a3 3 0 0 0 3 3h6" /><path d="M18 9l3 3-3 3" /><path d="M6 21v-6" /><circle cx="6" cy="3" r="2" /><circle cx="6" cy="21" r="2" /></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M8 4v6a4 4 0 0 0 4 4h6" /><path d="M18 10l4 4-4 4" /><path d="M8 20v-6" /><circle cx="8" cy="4" r="2" /><circle cx="8" cy="20" r="2" /></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M7 12h10" /><path d="M10 19h4" /></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M9 4v16" /></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7" /></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3z" /><path d="M12 9v5M12 17h.01" /></symbol>
+</svg>
+
+<div class="app">
+  <aside class="rail" aria-label="Primary">
+    <div class="brand">
+      <div class="glyph" aria-hidden="true"><span></span></div>
+      <div>
+        <b>ATLAS V2</b>
+        <small>DOE Contractor Cleanup</small>
+      </div>
+    </div>
+
+    <nav class="menu" aria-label="Workflow">
+      <div class="menu-label">Run workspace</div>
+      <a class="active" href="#overview" data-nav="overview" data-target="overview"><svg class="icon"><use href="#i-home" /></svg>Overview</a>
+      <a href="#clusters" data-nav="clusters" data-target="clusters"><svg class="icon"><use href="#i-branch" /></svg>Clusters<span class="count">515</span></a>
+      <a href="#bulk" data-nav="bulk" data-target="bulk"><svg class="icon"><use href="#i-merge" /></svg>Bulk merge<span class="count">363</span></a>
+      <a href="#artifacts" data-nav="artifacts" data-target="artifacts"><svg class="icon"><use href="#i-table" /></svg>Audit files</a>
+    </nav>
+
+    <div class="rail-card">
+      <div class="eyebrow">Active source</div>
+      <div class="file" title="2026-2-17 FULL UPLOAD FILE - DOE Energy Skilled Recognized Contractors - Points of Interest.csv">2026-2-17 FULL UPLOAD FILE...</div>
+      <div class="meta mono">4,176 rows - sha256:66304b5e3505</div>
+      <div class="ok"><span class="dot"></span> Format OK</div>
+    </div>
+
+    <div class="rail-card">
+      <div class="eyebrow">Latest run</div>
+      <div class="file">20260607_analyst_run</div>
+      <div class="meta">398 review pairs - 2 saved decisions</div>
+      <div class="ok" style="color:hsl(var(--defer))"><span class="dot"></span> 396 open</div>
+    </div>
+
+    <div class="spacer"></div>
+    <div class="theme-row" aria-label="Theme controls">
+      <button class="icon-btn" id="light" type="button" aria-label="Use light theme" aria-pressed="true"><svg class="icon"><use href="#i-sun" /></svg></button>
+      <button class="icon-btn" id="dark" type="button" aria-label="Use dark theme" aria-pressed="false"><svg class="icon"><use href="#i-moon" /></svg></button>
+      <button class="text-btn" id="system" type="button" aria-pressed="false">System</button>
+    </div>
+  </aside>
+
+  <main>
+    <section class="mast section-target" id="overview" tabindex="-1">
+      <div>
+        <div class="eyebrow">Run overview - review reduction workbench</div>
+        <h1 class="display">Resolve the review queue by evidence lane.</h1>
+        <p>Bulk actions stay gated by reviewer, evidence criteria, conflict exclusions, and a generated decision preview before any final apply step.</p>
+      </div>
+      <div class="mast-actions">
+        <button class="btn btn-outline" id="openArtifacts" type="button"><svg class="icon"><use href="#i-table" /></svg>Open artifacts</button>
+        <button class="btn btn-primary" id="reviewFilters" type="button" aria-expanded="false" aria-controls="filterTray"><svg class="icon"><use href="#i-filter" /></svg>Review filters</button>
+        <button class="btn btn-signal" id="bulkLane" type="button"><svg class="icon"><use href="#i-merge" /></svg>Bulk lane</button>
+      </div>
+    </section>
+
+    <section class="status-strip" aria-label="Run status">
+      <div class="stage done">
+        <div class="head"><span>01 Source</span><svg class="icon"><use href="#i-check" /></svg></div>
+        <div class="value num">4,176 rows</div>
+      </div>
+      <div class="stage done">
+        <div class="head"><span>02 Clustered</span><svg class="icon"><use href="#i-check" /></svg></div>
+        <div class="value num">3,818 clusters</div>
+      </div>
+      <div class="stage active">
+        <div class="head"><span>03 Adjudicate</span><svg class="icon"><use href="#i-merge" /></svg></div>
+        <div class="value num"><span id="stageOpen" aria-live="polite">396</span> open</div>
+      </div>
+      <div class="stage">
+        <div class="head"><span>04 Finalize</span><span class="mono">locked</span></div>
+        <div class="value">pending</div>
+      </div>
+    </section>
+
+    <section class="kpis" aria-label="Run metrics">
+      <div class="kpi">
+        <div class="label">Source rows</div>
+        <div class="value num">4,176</div>
+        <div class="sub">current contractor CSV</div>
+      </div>
+      <div class="kpi blue">
+        <div class="label">Draft contractors</div>
+        <div class="value num">3,818</div>
+        <div class="sub">clean_contractors.csv rows</div>
+      </div>
+      <div class="kpi merge">
+        <div class="label">Auto duplicate edges</div>
+        <div class="value num">406</div>
+        <div class="sub">auto_duplicate in match_edges.csv</div>
+      </div>
+      <div class="kpi signal">
+        <div class="label">Open review</div>
+        <div class="value num" id="kpiOpen" aria-live="polite">396</div>
+        <div class="sub">398 queued - 2 saved</div>
+      </div>
+      <div class="kpi violet">
+        <div class="label">Bulk-ready lane</div>
+        <div class="value num" id="kpiBulk">363</div>
+        <div class="sub">strong score, no hard conflict</div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel section-target" id="clusters" tabindex="-1">
+        <div class="panel-head">
+          <div>
+            <h2>Cluster workload</h2>
+            <p>Cluster status, review burden, and auto decisions from the latest generated run.</p>
+          </div>
+          <span class="mini-tag"><span class="dot" style="color:hsl(var(--signal))"></span>Largest cluster: 5 rows</span>
+        </div>
+        <div class="cluster-grid">
+          <div class="ring-wrap">
+            <div class="ring" role="img" aria-label="Cluster status: 3064 auto unique, 515 needs review, 239 auto merged">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="48" fill="none" stroke="hsl(var(--paper-2))" stroke-width="14" />
+                <circle cx="60" cy="60" r="48" fill="none" stroke="hsl(var(--blue))" stroke-width="14" stroke-dasharray="241.8 301.6" stroke-dashoffset="0" />
+                <circle cx="60" cy="60" r="48" fill="none" stroke="hsl(var(--signal))" stroke-width="14" stroke-dasharray="40.7 301.6" stroke-dashoffset="-241.8" />
+                <circle cx="60" cy="60" r="48" fill="none" stroke="hsl(var(--merge))" stroke-width="14" stroke-dasharray="18.9 301.6" stroke-dashoffset="-282.5" />
+              </svg>
+              <div class="center">
+                <div><b class="num">515</b><span>clusters with review candidates</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-meta"><span class="bar-name"><span class="dot" style="color:hsl(var(--blue))"></span>Auto unique clusters</span><span class="mono">3,064</span></div>
+              <div class="bar-track"><div class="bar-fill fill-unique" style="width:80.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta"><span class="bar-name"><span class="dot" style="color:hsl(var(--signal))"></span>Needs review clusters</span><span class="mono">515</span></div>
+              <div class="bar-track"><div class="bar-fill fill-review" style="width:13.5%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta"><span class="bar-name"><span class="dot" style="color:hsl(var(--merge))"></span>Auto merged clusters</span><span class="mono">239</span></div>
+              <div class="bar-track"><div class="bar-fill fill-merged" style="width:6.3%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta"><span class="bar-name"><span class="dot" style="color:hsl(var(--violet))"></span>Auto duplicate edges</span><span class="mono">406 of 825</span></div>
+              <div class="bar-track"><div class="bar-fill fill-edge" style="width:49.2%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-head section-target" id="bulk" tabindex="-1">
+          <div>
+            <h2>Bulk candidate ledger</h2>
+            <p>Choose a promising evidence lane, inspect samples, then stage decisions for audit.</p>
+          </div>
+          <span class="mini-tag"><svg class="icon"><use href="#i-filter" /></svg><span id="selectedRuleName">Strong, no conflict</span></span>
+        </div>
+        <div class="filter-tray" id="filterTray" aria-label="Review queue filters">
+          <input id="queueSearch" type="search" placeholder="Filter sample pairs, reasons, or evidence" aria-label="Filter sample pairs" />
+          <select id="riskFilter" aria-label="Risk lane filter">
+            <option value="">All lanes</option>
+            <option value="merge">Bulk merge lanes</option>
+            <option value="warn">Review lanes</option>
+            <option value="danger">Conflict lane</option>
+          </select>
+          <select id="actionFilter" aria-label="Suggested action filter">
+            <option value="">Any action</option>
+            <option value="merge">Merge</option>
+            <option value="separate">Separate</option>
+            <option value="needs_research">Needs research</option>
+          </select>
+        </div>
+        <div class="criteria-grid" id="criteriaGrid"></div>
+
+        <div class="bulk">
+          <div class="bulk-summary">
+            <div>
+              <b class="num" id="bulkCount">363</b>
+              <span id="bulkText">pairs match the selected bulk criteria.</span>
+            </div>
+            <div class="mini-tag"><span class="dot" style="color:hsl(var(--merge))"></span><span id="manualAfter">33</span> manual pairs after staged lane</div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="reviewer">Reviewer</label>
+              <input id="reviewer" type="email" autocomplete="email" placeholder="analyst@example.gov" aria-describedby="reviewerHint bulkGateMessage" />
+              <div class="hint" id="reviewerHint">Recorded on staged review decision rows.</div>
+            </div>
+            <div class="field">
+              <label for="bulkAction">Bulk action</label>
+              <select id="bulkAction" aria-describedby="bulkGateMessage">
+                <option value="merge">Merge selected evidence lane</option>
+                <option value="separate">Separate selected evidence lane</option>
+                <option value="needs_research">Park for needs research</option>
+              </select>
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check">
+              <input id="excludeConflicts" type="checkbox" checked />
+              <span><b>Exclude conflicts.</b> Hard conflict, state conflict, postal conflict, and address conflict pairs remain in manual review.</span>
+            </label>
+            <label class="check">
+              <input id="confirmBulk" type="checkbox" />
+              <span><b>Generate a decision preview first.</b> The staged action writes an auditable review_decisions draft, not a final publication file.</span>
+            </label>
+          </div>
+          <div class="gate-message" id="bulkGateMessage" role="status" aria-live="polite">
+            Enter a reviewer and confirm the decision preview gate to stage this lane.
+          </div>
+          <div class="bulk-actions">
+            <button class="btn btn-merge" id="stageBulk" type="button" disabled><svg class="icon"><use href="#i-merge" /></svg>Stage <span id="stageButtonCount">363</span> decisions</button>
+            <button class="btn btn-outline" id="exportPreview" type="button"><svg class="icon"><use href="#i-table" /></svg>Preview CSV</button>
+            <button class="btn btn-danger" id="clearStage" type="button">Clear staged lane</button>
+          </div>
+        </div>
+
+        <div class="panel-head">
+          <div>
+            <h2>Selected sample</h2>
+            <p>Representative rows from the selected lane, with names anonymized for the design prototype.</p>
+          </div>
+          <span class="mini-tag mono">sample 6 of <span id="sampleOf">363</span></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">Representative review queue rows for the selected bulk evidence lane</caption>
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>Probability</th>
+                <th>Evidence</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="sampleRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="side-stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Review split</h2>
+              <p>Work remaining after the current lane is staged.</p>
+            </div>
+          </div>
+          <div class="review-split">
+            <div><b class="num" id="splitBulk">363</b><span>bulk lane</span></div>
+            <div><b class="num" id="splitManual">33</b><span>manual lane</span></div>
+            <div><b class="num">2</b><span>saved decisions</span></div>
+          </div>
+          <div class="manual-list">
+            <div class="manual-item danger">
+              <div class="mark"><svg class="icon"><use href="#i-alert" /></svg></div>
+              <div><b>Locator conflict review</b><span>34 pairs with hard, state, postal, or address conflicts</span></div>
+              <span class="mini-tag">manual</span>
+            </div>
+            <div class="manual-item">
+              <div class="mark"><svg class="icon"><use href="#i-filter" /></svg></div>
+              <div><b>Low probability checks</b><span>20 pairs below 80% probability</span></div>
+              <span class="mini-tag">sample first</span>
+            </div>
+            <div class="manual-item">
+              <div class="mark"><svg class="icon"><use href="#i-table" /></svg></div>
+              <div><b>Weaker name similarity</b><span>16 strong locators with weaker names</span></div>
+              <span class="mini-tag">review</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Reason mix</h2>
+              <p>review_queue.csv grouped by decision_reason.</p>
+            </div>
+          </div>
+          <div class="cluster-list">
+            <div class="cluster-row">
+              <div><div class="id">middle_or_high_splink_probability</div><div class="sub">Good score, missing deterministic locator</div></div>
+              <div class="metric"><b class="num">236</b><span>pairs</span></div>
+            </div>
+            <div class="cluster-row">
+              <div><div class="id">high_probability_with_risky_locator</div><div class="sub">High score, risk evidence present</div></div>
+              <div class="metric"><b class="num">142</b><span>pairs</span></div>
+            </div>
+            <div class="cluster-row">
+              <div><div class="id">strong_locator_with_weaker_name_similarity</div><div class="sub">Address or phone agrees, name is weaker</div></div>
+              <div class="metric"><b class="num">16</b><span>pairs</span></div>
+            </div>
+            <div class="cluster-row">
+              <div><div class="id">high_name_similarity_with_locator_conflict</div><div class="sub">Name agrees, locator disagrees</div></div>
+              <div class="metric"><b class="num">4</b><span>pairs</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Cluster inspector</h2>
+              <p>Review clusters ordered by workload.</p>
+            </div>
+          </div>
+          <div class="cluster-list">
+            <div class="cluster-row">
+              <div><div class="id mono">RUN_CLUSTER_000241</div><div class="sub">5 source rows - 4 review edges</div></div>
+              <div class="metric"><b class="num">5</b><span>rows</span></div>
+            </div>
+            <div class="cluster-row">
+              <div><div class="id mono">RUN_CLUSTER_001447</div><div class="sub">4 source rows - same ZIP family</div></div>
+              <div class="metric"><b class="num">4</b><span>rows</span></div>
+            </div>
+            <div class="cluster-row">
+              <div><div class="id mono">RUN_CLUSTER_002006</div><div class="sub">3 source rows - mixed phone evidence</div></div>
+              <div class="metric"><b class="num">3</b><span>rows</span></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel section-target" id="artifacts" tabindex="-1" aria-labelledby="artifactsTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="artifactsTitle">Audit artifacts</h2>
+          <p>Generated files this workbench would hand off for review, traceability, and finalization.</p>
+        </div>
+        <span class="mini-tag mono">outputs/20260607_analyst_run_current_dataset_dedupe</span>
+      </div>
+      <div class="artifact-grid">
+        <div class="artifact-card">
+          <b class="mono">review_queue.csv</b>
+          <span>398 candidate pairs with scoring evidence and review reasons.</span>
+          <button class="btn btn-outline artifact-action" type="button" data-artifact="review_queue.csv">Preview</button>
+        </div>
+        <div class="artifact-card">
+          <b class="mono">cluster_summary.csv</b>
+          <span>3,818 cluster rows, review flags, and canonical assignment status.</span>
+          <button class="btn btn-outline artifact-action" type="button" data-artifact="cluster_summary.csv">Preview</button>
+        </div>
+        <div class="artifact-card">
+          <b class="mono">review_decisions_preview.csv</b>
+          <span>Staged decisions generated from the selected bulk evidence lane.</span>
+          <button class="btn btn-outline" id="artifactDownload" type="button">Download preview</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastMsg">Ready.</span>
+  <button class="btn btn-outline" id="toastClose" type="button">Dismiss</button>
+</div>
+
+<script>
+const rules = [
+  {
+    key: "strong",
+    name: "Strong, no conflict",
+    count: 363,
+    manual: 33,
+    action: "merge",
+    risk: "bulk merge",
+    tone: "merge",
+    desc: "Probability at least 98%, no hard conflict.",
+    text: "pairs match strong score and no-conflict criteria."
+  },
+  {
+    key: "street",
+    name: "Street and ZIP",
+    count: 102,
+    manual: 294,
+    action: "merge",
+    risk: "bulk merge",
+    tone: "merge",
+    desc: "Street and ZIP agree, probability at least 95%.",
+    text: "pairs have matching street/ZIP evidence."
+  },
+  {
+    key: "phone",
+    name: "Same phone",
+    count: 53,
+    manual: 343,
+    action: "merge",
+    risk: "bulk merge",
+    tone: "merge",
+    desc: "Phone agrees and no hard conflict is present.",
+    text: "pairs carry matching phone evidence."
+  },
+  {
+    key: "conflict",
+    name: "Conflict lane",
+    count: 34,
+    manual: 362,
+    action: "needs_research",
+    risk: "manual",
+    tone: "danger",
+    desc: "Locator fields disagree or conflict flags are set.",
+    text: "pairs should stay out of merge bulk actions."
+  },
+  {
+    key: "low",
+    name: "Low probability",
+    count: 20,
+    manual: 376,
+    action: "separate",
+    risk: "separate",
+    tone: "warn",
+    desc: "Probability below 80%, useful for bulk separate review.",
+    text: "pairs are weak candidates for merging."
+  },
+  {
+    key: "nameWeak",
+    name: "Weak name, strong locator",
+    count: 16,
+    manual: 380,
+    action: "needs_research",
+    risk: "review",
+    tone: "warn",
+    desc: "Locator support is strong but name similarity is weaker.",
+    text: "pairs need human sampling before any bulk action."
+  }
+];
+
+const samples = {
+  strong: [
+    ["SRC_000709 / SRC_000711", "Contractor A / Contractor A LLC", 99, ["address", "city", "zip"], "high_probability_with_risky_locator"],
+    ["SRC_002541 / SRC_003477", "Contractor B / Contractor B Inc.", 99, ["name", "zip", "website"], "middle_or_high_splink_probability"],
+    ["SRC_000259 / SRC_003312", "Contractor C / Contractor C", 99, ["name", "address", "coords"], "middle_or_high_splink_probability"],
+    ["SRC_002405 / SRC_003379", "Contractor D / Contractor D Nashville", 99, ["name", "street", "city"], "middle_or_high_splink_probability"],
+    ["SRC_002522 / SRC_003449", "Contractor E / Contractor E Inc.", 99, ["name", "zip", "domain"], "middle_or_high_splink_probability"],
+    ["SRC_003104 / SRC_003105", "Contractor F / Contractor F Co.", 98, ["name", "phone", "city"], "high_probability_with_risky_locator"]
+  ],
+  street: [
+    ["SRC_001004 / SRC_001508", "Contractor G / Contractor G Services", 98, ["street", "zip", "city"], "strong_locator_with_weaker_name_similarity"],
+    ["SRC_002218 / SRC_002901", "Contractor H / Contractor H LLC", 97, ["street", "zip"], "middle_or_high_splink_probability"],
+    ["SRC_001822 / SRC_002620", "Contractor I / Contractor I Inc.", 96, ["address", "zip"], "middle_or_high_splink_probability"],
+    ["SRC_000445 / SRC_003001", "Contractor J / Contractor J", 96, ["street", "city"], "high_probability_with_risky_locator"],
+    ["SRC_000664 / SRC_000889", "Contractor K / Contractor K Co.", 95, ["street", "zip"], "middle_or_high_splink_probability"],
+    ["SRC_002780 / SRC_003912", "Contractor L / Contractor L LLC", 95, ["street", "zip"], "middle_or_high_splink_probability"]
+  ],
+  phone: [
+    ["SRC_000188 / SRC_001812", "Contractor M / Contractor M", 99, ["phone", "name"], "middle_or_high_splink_probability"],
+    ["SRC_001515 / SRC_002404", "Contractor N / Contractor N LLC", 98, ["phone", "zip"], "high_probability_with_risky_locator"],
+    ["SRC_002004 / SRC_002005", "Contractor O / Contractor O Inc.", 98, ["phone", "domain"], "middle_or_high_splink_probability"],
+    ["SRC_003117 / SRC_003118", "Contractor P / Contractor P Co.", 97, ["phone", "city"], "middle_or_high_splink_probability"],
+    ["SRC_000729 / SRC_001044", "Contractor Q / Contractor Q", 96, ["phone", "name"], "strong_locator_with_weaker_name_similarity"],
+    ["SRC_002842 / SRC_003210", "Contractor R / Contractor R LLC", 95, ["phone", "zip"], "middle_or_high_splink_probability"]
+  ],
+  conflict: [
+    ["SRC_000090 / SRC_002020", "Contractor S / Contractor S", 99, ["name", "conflict"], "high_name_similarity_with_locator_conflict"],
+    ["SRC_001245 / SRC_003001", "Contractor T / Contractor T LLC", 97, ["postal conflict"], "high_probability_with_risky_locator"],
+    ["SRC_000301 / SRC_002901", "Contractor U / Contractor U Inc.", 96, ["state conflict"], "high_name_similarity_with_locator_conflict"],
+    ["SRC_003144 / SRC_003155", "Contractor V / Contractor V", 92, ["address conflict"], "high_probability_with_risky_locator"],
+    ["SRC_002701 / SRC_003990", "Contractor W / Contractor W", 88, ["locator conflict"], "high_name_similarity_with_locator_conflict"],
+    ["SRC_001060 / SRC_001061", "Contractor X / Contractor X", 84, ["postal conflict"], "high_name_similarity_with_locator_conflict"]
+  ],
+  low: [
+    ["SRC_000072 / SRC_002771", "Contractor Y / Contractor Z", 72, ["name weak"], "middle_or_high_splink_probability"],
+    ["SRC_001344 / SRC_001845", "Contractor AA / Contractor AB", 69, ["address weak"], "middle_or_high_splink_probability"],
+    ["SRC_002350 / SRC_003402", "Contractor AC / Contractor AD", 64, ["missing phone"], "middle_or_high_splink_probability"],
+    ["SRC_003221 / SRC_003252", "Contractor AE / Contractor AF", 61, ["domain mismatch"], "middle_or_high_splink_probability"],
+    ["SRC_001900 / SRC_002104", "Contractor AG / Contractor AH", 56, ["zip mismatch"], "middle_or_high_splink_probability"],
+    ["SRC_000433 / SRC_001673", "Contractor AI / Contractor AJ", 51, ["name weak"], "middle_or_high_splink_probability"]
+  ],
+  nameWeak: [
+    ["SRC_000514 / SRC_000515", "Contractor AK / Contractor AL", 94, ["address", "name weak"], "strong_locator_with_weaker_name_similarity"],
+    ["SRC_001118 / SRC_002614", "Contractor AM / Contractor AN", 93, ["phone", "name weak"], "strong_locator_with_weaker_name_similarity"],
+    ["SRC_003514 / SRC_003615", "Contractor AO / Contractor AP", 91, ["street", "name weak"], "strong_locator_with_weaker_name_similarity"],
+    ["SRC_001870 / SRC_001871", "Contractor AQ / Contractor AR", 89, ["address", "name weak"], "strong_locator_with_weaker_name_similarity"],
+    ["SRC_002613 / SRC_003611", "Contractor AS / Contractor AT", 87, ["zip", "name weak"], "strong_locator_with_weaker_name_similarity"],
+    ["SRC_000707 / SRC_000708", "Contractor AU / Contractor AV", 84, ["phone", "name weak"], "strong_locator_with_weaker_name_similarity"]
+  ]
+};
+
+let selected = "strong";
+let staged = 0;
+const OPEN_TOTAL = 396;
+const THEME_KEY = "atlas-v2-theme";
+
+const fmt = (n) => Number(n).toLocaleString();
+const $ = (id) => document.getElementById(id);
+
+function csvCell(value) {
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+}
+
+function setTheme(theme, persist = true) {
+  const resolved = theme === "system"
+    ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    : theme;
+  document.documentElement.dataset.theme = resolved;
+  $("light").setAttribute("aria-pressed", String(resolved === "light" && theme !== "system"));
+  $("dark").setAttribute("aria-pressed", String(resolved === "dark" && theme !== "system"));
+  $("system").setAttribute("aria-pressed", String(theme === "system"));
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, theme); } catch (error) {}
+  }
+}
+
+function chipClass(value) {
+  const v = String(value).toLowerCase();
+  if (v.includes("conflict") || v.includes("mismatch")) return "chip bad";
+  if (v.includes("weak") || v.includes("missing")) return "chip warn";
+  return "chip good";
+}
+
+function renderRules() {
+  const risk = $("riskFilter")?.value || "";
+  const action = $("actionFilter")?.value || "";
+  const visibleRules = rules.filter((rule) => (!risk || rule.tone === risk) && (!action || rule.action === action));
+  const previousSelected = selected;
+  if (visibleRules.length && !visibleRules.some((rule) => rule.key === selected)) {
+    selected = visibleRules[0].key;
+  }
+  if (selected !== previousSelected && $("bulkAction")) {
+    $("bulkAction").value = currentRule().action;
+  }
+  if (!visibleRules.length) {
+    $("criteriaGrid").innerHTML = `
+      <div class="gate-message blocked" style="grid-column:1/-1">
+        No evidence lanes match the current filters.
+      </div>
+    `;
+    return;
+  }
+  $("criteriaGrid").innerHTML = visibleRules.map((rule) => `
+    <button class="criterion ${rule.tone}" type="button" data-rule="${rule.key}" aria-pressed="${rule.key === selected}">
+      <span class="top">
+        <span>
+          <span class="name">${rule.name}</span>
+          <span class="desc">${rule.desc}</span>
+        </span>
+        <span class="n num">${fmt(rule.count)}</span>
+      </span>
+      <span class="risk">${rule.risk}</span>
+    </button>
+  `).join("");
+  document.querySelectorAll("[data-rule]").forEach((button) => {
+    button.addEventListener("click", () => {
+      selected = button.dataset.rule;
+      $("bulkAction").value = currentRule().action;
+      $("confirmBulk").checked = false;
+      render();
+    });
+  });
+}
+
+function renderSamples(rule) {
+  const term = ($("queueSearch")?.value || "").trim().toLowerCase();
+  const rows = (samples[rule.key] || samples.strong).filter((row) => {
+    if (!term) return true;
+    return row.flat().join(" ").toLowerCase().includes(term);
+  });
+  if (!rows.length) {
+    $("sampleRows").innerHTML = `
+      <tr>
+        <td colspan="4">No sample rows match the current text filter.</td>
+      </tr>
+    `;
+    return;
+  }
+  $("sampleRows").innerHTML = rows.map((row) => `
+    <tr>
+      <td class="pair"><b class="mono">${row[0]}</b><span>${row[1]}</span></td>
+      <td><span class="score ${row[2] < 80 ? "bad" : row[2] < 95 ? "warn" : ""}">${row[2]}%</span></td>
+      <td><div class="evidence">${row[3].map((item) => `<span class="${chipClass(item)}">${item}</span>`).join("")}</div></td>
+      <td class="mono">${row[4]}</td>
+    </tr>
+  `).join("");
+}
+
+function currentRule() {
+  return rules.find((rule) => rule.key === selected) || rules[0];
+}
+
+function render() {
+  renderRules();
+  const rule = currentRule();
+  $("selectedRuleName").textContent = rule.name;
+  $("bulkCount").textContent = fmt(rule.count);
+  $("kpiBulk").textContent = fmt(rule.count);
+  $("bulkText").textContent = rule.text;
+  $("manualAfter").textContent = fmt(rule.manual);
+  $("splitBulk").textContent = fmt(rule.count);
+  $("splitManual").textContent = fmt(rule.manual);
+  $("stageButtonCount").textContent = fmt(rule.count);
+  $("sampleOf").textContent = fmt(rule.count);
+  renderSamples(rule);
+  updateActionState();
+}
+
+function toast(message) {
+  $("toastMsg").textContent = message;
+  $("toast").classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4300);
+}
+
+function setActiveNav(key, manual = false) {
+  if (manual) window.__manualNavUntil = Date.now() + 700;
+  document.querySelectorAll("[data-nav]").forEach((link) => {
+    link.classList.toggle("active", link.dataset.nav === key);
+  });
+}
+
+function jumpTo(id, navKey = id) {
+  const target = $(id);
+  if (!target) return;
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  target.focus({ preventScroll: true });
+  target.classList.remove("pulse-target");
+  void target.offsetWidth;
+  target.classList.add("pulse-target");
+  setActiveNav(navKey, true);
+  setTimeout(() => setActiveNav(navKey, true), 450);
+}
+
+function openFilterTray() {
+  const tray = $("filterTray");
+  const open = !tray.classList.contains("open");
+  tray.classList.toggle("open", open);
+  $("reviewFilters").setAttribute("aria-expanded", String(open));
+  jumpTo("bulk", "bulk");
+  if (open) $("queueSearch").focus({ preventScroll: true });
+}
+
+function gateState() {
+  const rule = currentRule();
+  const reviewer = $("reviewer").value.trim();
+  const confirmed = $("confirmBulk").checked;
+  const action = $("bulkAction").value;
+  const excludesConflicts = $("excludeConflicts").checked;
+  if (!reviewer) return { ok: false, message: "Enter a reviewer before staging this evidence lane." };
+  if (!confirmed) return { ok: false, message: "Confirm the generated decision preview gate before staging." };
+  if (action === "merge" && !excludesConflicts) return { ok: false, message: "Bulk merge requires conflict exclusions to remain enabled." };
+  if (rule.key === "conflict" && action === "merge") return { ok: false, message: "Conflict lane cannot be bulk-merged." };
+  return {
+    ok: true,
+    message: `Ready to stage ${fmt(rule.count)} ${action.replace("_", " ")} decisions for ${reviewer}.`
+  };
+}
+
+function updateActionState() {
+  const gate = gateState();
+  $("stageBulk").disabled = !gate.ok;
+  const reviewerMissingAfterConfirm = !$("reviewer").value.trim() && $("confirmBulk").checked;
+  $("reviewer").setAttribute("aria-invalid", String(reviewerMissingAfterConfirm));
+  $("bulkAction").setAttribute("aria-invalid", String(currentRule().key === "conflict" && $("bulkAction").value === "merge"));
+  $("bulkGateMessage").textContent = gate.message;
+  $("bulkGateMessage").classList.toggle("ready", gate.ok);
+  $("bulkGateMessage").classList.toggle("blocked", !gate.ok);
+}
+
+function stageBulk() {
+  const rule = currentRule();
+  const reviewer = $("reviewer").value.trim();
+  const action = $("bulkAction").value;
+  const gate = gateState();
+  if (!gate.ok) {
+    updateActionState();
+    if (!reviewer) $("reviewer").focus();
+    else $("confirmBulk").focus();
+    toast(gate.message);
+    return;
+  }
+  staged = rule.count;
+  const open = Math.max(OPEN_TOTAL - staged, 0);
+  $("kpiOpen").textContent = fmt(open);
+  $("stageOpen").textContent = fmt(open);
+  $("bulkGateMessage").textContent = `Staged ${fmt(staged)} ${action.replace("_", " ")} decisions. Preview before final apply.`;
+  toast(`Staged ${fmt(staged)} ${action.replace("_", " ")} decisions for ${reviewer}.`);
+}
+
+function clearStage() {
+  staged = 0;
+  $("kpiOpen").textContent = fmt(OPEN_TOTAL);
+  $("stageOpen").textContent = fmt(OPEN_TOTAL);
+  $("confirmBulk").checked = false;
+  updateActionState();
+  toast("Staged bulk lane cleared.");
+}
+
+function previewCsv() {
+  const rule = currentRule();
+  const action = $("bulkAction").value;
+  const reviewer = $("reviewer").value.trim();
+  const rows = samples[rule.key] || samples.strong;
+  const header = [
+    "edge_id",
+    "sample_pair_name",
+    "reviewer_action",
+    "reviewer_email",
+    "criteria_lane",
+    "estimated_selected_count",
+    "match_probability",
+    "decision_reason"
+  ].join(",");
+  const body = rows.map((row) => [
+    csvCell(row[0].replace(" / ", "__")),
+    csvCell(row[1]),
+    csvCell(action),
+    csvCell(reviewer),
+    csvCell(rule.name),
+    rule.count,
+    row[2] / 100,
+    csvCell(row[4])
+  ].join(",")).join("\n");
+  const blob = new Blob([`${header}\n${body}\n`], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `review_decisions_preview_${rule.key}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast(`Downloaded preview CSV for ${fmt(rule.count)} selected pairs.`);
+}
+
+function previewArtifact(name) {
+  if (name === "cluster_summary.csv") {
+    jumpTo("clusters", "clusters");
+    toast("Cluster summary preview is visible in Cluster workload and Cluster inspector.");
+    return;
+  }
+  jumpTo("bulk", "bulk");
+  toast(`${name} preview is represented by the selected sample table.`);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    setTheme(savedTheme, false);
+  } catch (error) {
+    setTheme("light", false);
+  }
+  render();
+  document.querySelectorAll("[data-target]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      jumpTo(link.dataset.target, link.dataset.nav || link.dataset.target);
+    });
+  });
+  $("openArtifacts").addEventListener("click", () => jumpTo("artifacts", "artifacts"));
+  $("reviewFilters").addEventListener("click", openFilterTray);
+  $("bulkLane").addEventListener("click", () => jumpTo("bulk", "bulk"));
+  $("stageBulk").addEventListener("click", stageBulk);
+  $("clearStage").addEventListener("click", clearStage);
+  $("exportPreview").addEventListener("click", previewCsv);
+  $("artifactDownload").addEventListener("click", previewCsv);
+  document.querySelectorAll(".artifact-action").forEach((button) => {
+    button.addEventListener("click", () => previewArtifact(button.dataset.artifact));
+  });
+  ["queueSearch", "riskFilter", "actionFilter"].forEach((id) => {
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+  $("toastClose").addEventListener("click", () => $("toast").classList.remove("show"));
+  ["reviewer", "confirmBulk", "bulkAction", "excludeConflicts"].forEach((id) => {
+    $(id).addEventListener("input", updateActionState);
+    $(id).addEventListener("change", updateActionState);
+  });
+  $("light").addEventListener("click", () => setTheme("light"));
+  $("dark").addEventListener("click", () => setTheme("dark"));
+  $("system").addEventListener("click", () => {
+    setTheme("system");
+    toast("Theme set from system preference.");
+  });
+  const observer = new IntersectionObserver((entries) => {
+    if (Date.now() < (window.__manualNavUntil || 0)) return;
+    const visible = entries
+      .filter((entry) => entry.isIntersecting)
+      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (visible?.target?.id) {
+      const key = visible.target.id === "overview" ? "overview" : visible.target.id;
+      setActiveNav(key);
+    }
+  }, { rootMargin: "-20% 0px -65% 0px", threshold: [0.05, 0.25, 0.5] });
+  ["overview", "clusters", "bulk", "artifacts"].forEach((id) => {
+    if ($(id)) observer.observe($(id));
+  });
+});
+</script>
+</body>
+</html>
